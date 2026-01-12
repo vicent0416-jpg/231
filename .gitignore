@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>紫微靈籤 - 日常運勢占卜</title>
+    <style>
+        /* --- CSS 變數定義：紫色與金色主題 --- */
+        :root {
+            --bg-color: #1a0b2e;       /* 深紫色背景 */
+            --card-bg: #2d1b4e;        /* 容器背景 */
+            --primary-gold: #ffd700;   /* 主要金色 */
+            --secondary-gold: #c5a000; /* 次要金色 */
+            --text-color: #f3e5f5;     /* 淺紫色文字 */
+            --accent-red: #ff5252;     /* 吉凶強調色 */
+            --border-color: #6a4c93;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif; /* 古典襯線字體 */
+            background-color: var(--bg-color);
+            background-image: radial-gradient(circle at 50% 30%, #311b5e 0%, #1a0b2e 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        /* --- 通用樣式 --- */
+        header {
+            text-align: center;
+            padding: 2rem 1rem;
+            border-bottom: 2px solid var(--secondary-gold);
+            width: 100%;
+            max-width: 800px;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--primary-gold);
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+            margin-bottom: 0.5rem;
+            letter-spacing: 5px;
+        }
+
+        p.subtitle {
+            font-size: 1rem;
+            color: #d1c4e9;
+            opacity: 0.8;
+        }
+
+        main {
+            width: 100%;
+            max-width: 800px;
+            padding: 1rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* --- 按鈕樣式 --- */
+        .btn {
+            background: linear-gradient(135deg, var(--secondary-gold), var(--primary-gold));
+            color: #1a0b2e;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(255, 215, 0, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+            font-family: inherit;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* --- 籤筒/選籤區域 --- */
+        #selection-area {
+            display: none; /* 初始隱藏 */
+            width: 100%;
+            text-align: center;
+        }
+
+        .sticks-container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 20px 0;
+            perspective: 1000px;
+        }
+
+        /* 籤支樣式 */
+        .stick-wrapper {
+            width: 40px;
+            height: 200px;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.3s;
+        }
+
+        .stick {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to right, #8d6e63, #d7ccc8, #8d6e63);
+            border-radius: 5px 5px 20px 20px;
+            box-shadow: 2px 5px 10px rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #3e2723;
+            font-weight: bold;
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            font-size: 1.2rem;
+            border: 1px solid #5d4037;
+        }
+
+        .stick::after {
+            content: '靈籤';
+            margin-top: 10px;
+        }
+
+        /* 滑鼠懸停與選中效果 */
+        .stick-wrapper:hover {
+            transform: translateY(-20px);
+        }
+
+        .stick-wrapper.selected {
+            transform: translateY(-40px) scale(1.1);
+            z-index: 10;
+        }
+
+        /* --- 結果顯示區域 --- */
+        #result-area {
+            display: none;
+            width: 100%;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .fortune-card {
+            background-color: var(--card-bg);
+            border: 2px solid var(--secondary-gold);
+            border-radius: 10px;
+            padding: 2rem;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            margin-bottom: 2rem;
+        }
+
+        /* 四角裝飾 */
+        .fortune-card::before, .fortune-card::after {
+            content: "✦";
+            position: absolute;
+            color: var(--primary-gold);
+            font-size: 1.5rem;
+        }
+        .fortune-card::before { top: 10px; left: 10px; }
+        .fortune-card::after { top: 10px; right: 10px; }
+
+        .fortune-number {
+            font-size: 1.2rem;
+            color: #b39ddb;
+            margin-bottom: 0.5rem;
+        }
+
+        .fortune-luck {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--primary-gold);
+            margin: 1rem 0;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.3);
+        }
+
+        .fortune-luck.bad {
+            color: #ff5252; /* 凶籤用紅色 */
+            text-shadow: 0 0 10px rgba(255, 82, 82, 0.3);
+        }
+
+        .poem-box {
+            background-color: rgba(0,0,0,0.2);
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-left: 3px solid var(--primary-gold);
+            border-right: 3px solid var(--primary-gold);
+        }
+
+        .poem-text {
+            font-size: 1.5rem;
+            line-height: 1.8;
+            letter-spacing: 2px;
+            color: #fff;
+            white-space: pre-wrap; /* 保留換行 */
+        }
+
+        .explanation-list {
+            text-align: left;
+            margin-top: 1.5rem;
+            list-style: none;
+        }
+
+        .explanation-list li {
+            margin-bottom: 1rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px dashed var(--border-color);
+        }
+
+        .explanation-list strong {
+            color: var(--primary-gold);
+            display: block;
+            margin-bottom: 0.3rem;
+        }
+
+        /* --- 歷史紀錄 --- */
+        #history-section {
+            width: 100%;
+            margin-top: 3rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        #history-section h3 {
+            color: var(--secondary-gold);
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .history-item {
+            background: rgba(45, 27, 78, 0.6);
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.9rem;
+        }
+
+        .history-tag {
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: var(--secondary-gold);
+            color: #1a0b2e;
+            font-weight: bold;
+        }
+
+        /* --- 響應式 --- */
+        @media (max-width: 600px) {
+            h1 { font-size: 2rem; }
+            .fortune-luck { font-size: 2.5rem; }
+            .poem-text { font-size: 1.2rem; }
+            .stick-wrapper { width: 30px; height: 160px; }
+            .stick::after { font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>紫微靈籤</h1>
+        <p class="subtitle">每日一籤 · 指點迷津 · 趨吉避凶</p>
+    </header>
+
+    <main>
+        <!-- 1. 首頁/介紹區 -->
+        <div id="intro-area">
+            <div class="fortune-card" style="margin-top: 20px;">
+                <p style="font-size: 1.1rem; line-height: 1.6;">
+                    心誠則靈，無事不占。<br><br>
+                    請在心中默念您的姓名、生辰，<br>
+                    並專注想著您今日想求問的事情<br>
+                    （如：今日運勢、工作、感情等）。<br><br>
+                    準備好後，請點擊下方按鈕開始求籤。
+                </p>
+            </div>
+            <button class="btn" onclick="startDivination()">開始誠心求籤</button>
+        </div>
+
+        <!-- 2. 選籤區 (模擬籤筒) -->
+        <div id="selection-area">
+            <h2 style="color: var(--primary-gold); margin-bottom: 10px;">請憑直覺選取一支靈籤</h2>
+            <div class="sticks-container" id="sticks-container">
+                <!-- JS 將在此生成籤支 -->
+            </div>
+            <p style="margin-top: 15px; font-size: 0.9rem; color: #aaa;">(左右滑動查看更多)</p>
+        </div>
+
+        <!-- 3. 結果展示區 -->
+        <div id="result-area">
+            <div class="fortune-card">
+                <div class="fortune-number" id="res-number">第X籤</div>
+                <div class="fortune-luck" id="res-luck">大吉</div>
+                
+                <div class="poem-box">
+                    <div class="poem-text" id="res-poem">
+                        籤詩內容載入中...
+                    </div>
+                </div>
+
+                <ul class="explanation-list">
+                    <li>
+                        <strong>【籤詩解讀】</strong>
+                        <span id="res-meaning">這裡顯示白話文解釋。</span>
+                    </li>
+                    <li>
+                        <strong>【運勢建議】</strong>
+                        <span id="res-advice">這裡顯示整體運勢建議。</span>
+                    </li>
+                    <li>
+                        <strong>【特別指引】</strong>
+                        <span id="res-detail">這裡顯示針對求問者的特別提醒。</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <button class="btn" onclick="resetApp()">重新求籤</button>
+        </div>
+
+        <!-- 4. 歷史紀錄 -->
+        <div id="history-section">
+            <h3>📜 近期求籤紀錄</h3>
+            <div id="history-list">
+                <!-- JS 填充歷史紀錄 -->
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- 1. 資料庫 (模擬靈籤資料：20支範例籤) ---
+        // 包含了吉凶、籤詩、白話解釋、建議等欄位
+        const fortuneData = [
+            { id: 1, type: "大吉", title: "第一籤", poem: "七層寶塔喜盈門\n萬事如意得稱心\n春風得意馬蹄疾\n一日看盡長安花", meaning: "積善之家必有餘慶，目前運勢極旺，過去的努力將開花結果。", advice: "大膽執行計畫，貴人運強。", detail: "求謀順遂，名利雙收。" },
+            { id: 2, type: "上吉", title: "第二籤", poem: "一葉扁舟過重洋\n風平浪靜好時光\n如今幸得神明助\n滿載而歸福壽長", meaning: "歷經波折後終入佳境，運勢平穩上升。", advice: "保持謙虛，適合拓展新業務或關係。", detail: "外出有益，財運亨通。" },
+            { id: 3, type: "中吉", title: "第三籤", poem: "枯木逢春色更鮮\n花開結子喜氣連\n天晴雨過雲散盡\n萬里長空月正圓", meaning: "困境已經過去，轉機就在眼前。", advice: "把握時機，不要猶豫。", detail: "感情有復合或加溫之兆，舊疾將癒。" },
+            { id: 4, type: "中平", title: "第四籤", poem: "平生富貴成祿位\n君家門戶定光輝\n此中必定無損失\n夫妻百歲喜相隨", meaning: "雖然沒有爆發性的好運，但一切平順安穩。", advice: "守成由佳，知足常樂。", detail: "家庭和樂，工作穩定發展。" },
+            { id: 5, type: "下下", title: "第五籤", poem: "風冷燈殘夜信迷\n行人幾度過橋西\n如今舟楫難前進\n等待潮平浪自低", meaning: "目前時運不濟，周遭環境險惡，容易迷失方向。", advice: "宜靜不宜動，暫時保守應對。", detail: "切勿強求，投資理財需謹慎。" },
+            { id: 6, type: "大吉", title: "第六籤", poem: "巍巍獨步向雲間\n玉殿千官第一班\n富貴榮華天付與\n福如東海壽如山", meaning: "運勢登頂，有領袖群倫之象。", advice: "適合爭取升遷或主導專案。", detail: "功名顯達，正財偏財皆旺。" },
+            { id: 7, type: "吉", title: "第七籤", poem: "雲開霧散見青天\n路轉峰迴別有天\n若問前程何處去\n貴人指引在身邊", meaning: "迷霧散去，豁然開朗，會有意想不到的幫助。", advice: "多聽取長輩或朋友的意見。", detail: "轉職或新戀情皆有可為。" },
+            { id: 8, type: "凶", title: "第八籤", poem: "猛虎出林勢難當\n受驚奔走亦驚慌\n如今切莫逞英豪\n閉戶關門守一旁", meaning: "有口舌是非或衝突發生的可能。", advice: "低調行事，避免與人爭執。", detail: "凡事忍讓，退一步海闊天空。" },
+            { id: 9, type: "中吉", title: "第九籤", poem: "種得藍田玉一雙\n夢中龍鳳呈吉祥\n花開結子多佳氣\n福祿榮華萬世昌", meaning: "耕耘有成，喜事臨門。", advice: "適合結婚、生子或創業。", detail: "人際關係和諧，有喜氣。" },
+            { id: 10, type: "平", title: "第十籤", poem: "靜心守舊待時來\n莫貪非分惹塵埃\n若得貴人輕借力\n依然花發向陽開", meaning: "不宜好高騖遠，腳踏實地為上。", advice: "維持現狀，等待更好的時機。", detail: "小財可求，大財難得。" },
+            { id: 11, type: "下吉", title: "第十一籤", poem: "欲速則不達\n強求反成空\n且寬心頭氣\n靜待好春風", meaning: "急躁壞事，越想快反而越慢。", advice: "調整心態，放慢腳步。", detail: "健康需注意壓力調節。" },
+            { id: 12, type: "上上", title: "第十二籤", poem: "喜鵲簷前報好音\n知君千里欲歸心\n今朝且把離愁釋\n他日團圓值萬金", meaning: "期待已久的好消息即將到來。", advice: "保持樂觀，願望即將實現。", detail: "遠方親友或機會將至。" },
+            { id: 13, type: "中平", title: "第十三籤", poem: "水中撈月一場空\n費盡心機運不通\n不如歸去勤修省\n自有前程在運中", meaning: "目前的追求可能是不切實際的。", advice: "檢視目標是否務實。", detail: "避免投機性行為。" },
+            { id: 14, type: "吉", title: "第十四籤", poem: "財中漸漸見分明\n花開花謝結子成\n寬心且看月中桂\n郎君猶自意氣清", meaning: "財務狀況逐漸好轉，付出開始有回報。", advice: "堅持到底，不要半途而廢。", detail: "正財運佳。" },
+            { id: 15, type: "大凶", title: "第十五籤", poem: "烏雲遮月暗無光\n小人暗箭最難防\n若不回頭早覺悟\n千金散盡也荒唐", meaning: "運勢低迷，需提防詐騙或陷害。", advice: "這段時間不要做重大決定。", detail: "財物需看管，防人之心不可無。" },
+            { id: 16, type: "大吉", title: "第十六籤", poem: "日出東方萬丈紅\n掃盡殘星與曉風\n一口氣高吞牛斗\n男兒得志在此中", meaning: "氣勢如虹，掃除一切陰霾。", advice: "展現自信，主動出擊。", detail: "考試、競賽運勢極佳。" },
+            { id: 17, type: "中吉", title: "第十七籤", poem: "田園價貫好商量\n事到公庭彼此傷\n縱使機關圖得勝\n定為後世子孫殃", meaning: "以和為貴，避免訴訟或爭端。", advice: "各退一步，達成雙贏。", detail: "和氣生財。" },
+            { id: 18, type: "平", title: "第十八籤", poem: "知足常樂心自安\n榮華富貴等閒看\n粗茶淡飯隨緣過\n天地寬闊任我遊", meaning: "心態決定運氣，知足則無憂。", advice: "不要與人攀比。", detail: "健康平安就是福。" },
+            { id: 19, type: "上吉", title: "第十九籤", poem: "此籤求問最為良\n家宅安寧百事昌\n若是經商求利息\n依然如舊發其祥", meaning: "非常吉利的一籤，百事皆宜。", advice: "按照原本的計畫執行即可。", detail: "家運昌隆。" },
+            { id: 20, type: "下下", title: "第二十籤", poem: "夢裡驚惶禍事侵\n醒來方知是虛驚\n雖然無事且安穩\n暗處還須防小人", meaning: "雖然看似驚險，但最終有驚無險。", advice: "謹言慎行，不要涉入是非。", detail: "精神壓力較大，需休息。" }
+        ];
+
+        // --- 2. 應用程式狀態邏輯 ---
+
+        function startDivination() {
+            // 切換畫面
+            document.getElementById('intro-area').style.display = 'none';
+            document.getElementById('selection-area').style.display = 'block';
+            
+            generateSticks();
+            window.scrollTo(0, 0);
+        }
+
+        // 生成籤支 (模擬 22 支供選擇，但實際上結果是隨機從 Data 取出的)
+        function generateSticks() {
+            const container = document.getElementById('sticks-container');
+            container.innerHTML = '';
+            
+            // 生成 22 支視覺上的籤
+            for (let i = 0; i < 22; i++) {
+                const stickWrapper = document.createElement('div');
+                stickWrapper.className = 'stick-wrapper';
+                
+                const stick = document.createElement('div');
+                stick.className = 'stick';
+                // 籤身文字暫不顯示具體內容，保持神秘
+                
+                stickWrapper.appendChild(stick);
+                
+                // 綁定點擊事件
+                stickWrapper.onclick = function() {
+                    selectStick(this);
+                };
+                
+                container.appendChild(stickWrapper);
+            }
+        }
+
+        // 選擇籤支
+        function selectStick(element) {
+            // 視覺效果：標記選中
+            const allSticks = document.querySelectorAll('.stick-wrapper');
+            allSticks.forEach(s => s.style.opacity = '0.5'); // 其他變淡
+            element.style.opacity = '1';
+            element.classList.add('selected');
+
+            // 延遲一下顯示結果，製造緊張感
+            setTimeout(() => {
+                showResult();
+            }, 800);
+        }
+
+        function showResult() {
+            document.getElementById('selection-area').style.display = 'none';
+            document.getElementById('result-area').style.display = 'block';
+
+            // 隨機抽取一個結果 (從 fortuneData 中)
+            const randomIndex = Math.floor(Math.random() * fortuneData.length);
+            const result = fortuneData[randomIndex];
+
+            // 渲染結果
+            const luckEl = document.getElementById('res-luck');
+            document.getElementById('res-number').innerText = result.title;
+            luckEl.innerText = result.type;
+            document.getElementById('res-poem').innerText = result.poem;
+            document.getElementById('res-meaning').innerText = result.meaning;
+            document.getElementById('res-advice').innerText = result.advice;
+            document.getElementById('res-detail').innerText = result.detail;
+
+            // 如果是凶籤，改變顏色
+            if (result.type.includes('凶') || result.type.includes('下')) {
+                luckEl.classList.add('bad');
+            } else {
+                luckEl.classList.remove('bad');
+            }
+
+            // 儲存到歷史紀錄
+            saveToHistory(result);
+            renderHistory();
+            window.scrollTo(0, 0);
+        }
+
+        // 重置應用
+        function resetApp() {
+            document.getElementById('result-area').style.display = 'none';
+            document.getElementById('intro-area').style.display = 'block';
+            window.scrollTo(0, 0);
+        }
+
+        // --- 3. LocalStorage 歷史紀錄邏輯 ---
+
+        function saveToHistory(result) {
+            const historyItem = {
+                date: new Date().toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                title: result.title,
+                type: result.type,
+                summary: result.meaning.substring(0, 15) + '...'
+            };
+
+            let history = JSON.parse(localStorage.getItem('fortuneHistory')) || [];
+            // 將新紀錄加到最前面
+            history.unshift(historyItem);
+            // 只保留最近 10 筆
+            if (history.length > 10) history.pop();
+            
+            localStorage.setItem('fortuneHistory', JSON.stringify(history));
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('history-list');
+            const history = JSON.parse(localStorage.getItem('fortuneHistory')) || [];
+            
+            list.innerHTML = '';
+            
+            if (history.length === 0) {
+                list.innerHTML = '<p style="text-align:center; color:#aaa;">尚無求籤紀錄</p>';
+                return;
+            }
+
+            history.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <div>
+                        <div style="color: #d1c4e9; font-size: 0.8rem;">${item.date}</div>
+                        <div style="margin-top:2px;">${item.title} - ${item.summary}</div>
+                    </div>
+                    <span class="history-tag">${item.type}</span>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // 初始化
+        window.onload = function() {
+            renderHistory();
+        };
+
+    </script>
+</body>
+</html>
